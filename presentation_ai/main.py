@@ -1,8 +1,3 @@
-import os
-os.environ["TEMP"] = "E:\\Slide_Generator\\temp"
-os.environ["TMP"] = "E:\\Slide_Generator\\temp"
-os.makedirs("E:\\Slide_Generator\\temp", exist_ok=True)
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles

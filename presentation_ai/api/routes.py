@@ -510,8 +510,8 @@ async def generate_deck_json(
                                 slide_content=slide_content
                             )
                             if v4_xml:
-                                print(f"[ROUTES] [V4] Testing diagram rendering (disable_fallback=True)...")
-                                svg_p, png_p = generate_drawio_diagram(v4_xml, topic=slide.get("title", ""), disable_fallback=True)
+                                print(f"[ROUTES] [V4] Testing diagram rendering (disable_fallback=False)...")
+                                svg_p, png_p = generate_drawio_diagram(v4_xml, topic=slide.get("title", ""), disable_fallback=False)
                                 if png_p and os.path.exists(png_p):
                                     drawio_xml = v4_xml
                                     filename = os.path.basename(png_p)
@@ -532,8 +532,8 @@ async def generate_deck_json(
                                 slide_content=slide_content
                             )
                             if v3_xml:
-                                print(f"[ROUTES] [V3] Testing diagram rendering (disable_fallback=True)...")
-                                svg_p, png_p = generate_drawio_diagram(v3_xml, topic=slide.get("title", ""), disable_fallback=True)
+                                print(f"[ROUTES] [V3] Testing diagram rendering (disable_fallback=False)...")
+                                svg_p, png_p = generate_drawio_diagram(v3_xml, topic=slide.get("title", ""), disable_fallback=False)
                                 if png_p and os.path.exists(png_p):
                                     drawio_xml = v3_xml
                                     filename = os.path.basename(png_p)

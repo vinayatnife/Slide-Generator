@@ -1209,50 +1209,58 @@ def _add_prof_architecture_slide(prs, data, palette):
     slide = prs.slides.add_slide(layout)
     _fill_bg(slide, BACKGROUND)
     
+    import tempfile as _tmpfile
+    diagram_png = data.get("diagram_png", "")
     drawio_xml = data.get("drawio_xml")
-    if drawio_xml:
+
+    # Resolve pre-generated PNG path from URL (set by routes.py after matplotlib render)
+    png_path = None
+    if diagram_png:
+        filename = diagram_png.split("/")[-1]
+        candidate = os.path.join(_tmpfile.gettempdir(), filename)
+        if os.path.exists(candidate):
+            png_path = candidate
+        else:
+            candidate2 = os.path.join(_tmpfile.gettempdir(), "diagram_cache", filename)
+            if os.path.exists(candidate2):
+                png_path = candidate2
+
+    # If no pre-generated PNG, try rendering from drawio_xml with matplotlib fallback
+    if not png_path and drawio_xml:
         try:
             from services.visual_engine import generate_drawio_diagram
-            svg_path, png_path = generate_drawio_diagram(
+            _, png_path = generate_drawio_diagram(
                 drawio_xml,
                 topic=data.get("title") or data.get("deck_title") or "",
-                disable_fallback=True
+                disable_fallback=False
             )
-            if png_path and os.path.exists(png_path):
-                print(f"[PPTX] Adding PNG to professional slide with aspect ratio preservation: {png_path}")
-                from PIL import Image
-                with Image.open(png_path) as img:
-                    img_w, img_h = img.size
-                
-                img_ratio = img_w / img_h
-                max_w_in = 12.33
-                max_h_in = 6.5
-                left_margin_in = 0.5
-                top_margin_in = 0.5
-                
-                if img_ratio > (max_w_in / max_h_in):
-                    w_in = max_w_in
-                    h_in = max_w_in / img_ratio
-                    l_in = left_margin_in
-                    t_in = top_margin_in + (max_h_in - h_in) / 2.0
-                else:
-                    h_in = max_h_in
-                    w_in = max_h_in * img_ratio
-                    t_in = top_margin_in
-                    l_in = left_margin_in + (max_w_in - w_in) / 2.0
-                
-                print(f"[PPTX] Calculated professional dimensions: l={l_in:.2f}\", t={t_in:.2f}\", w={w_in:.2f}\", h={h_in:.2f}\"")
-                slide.shapes.add_picture(
-                    png_path,
-                    Inches(l_in),
-                    Inches(t_in),
-                    Inches(w_in),
-                    Inches(h_in)
-                )
-            else:
-                print(f"[PPTX] Draw.io diagram render failed (PNG not found): {png_path}")
+            if png_path and not os.path.exists(png_path):
+                png_path = None
         except Exception as e:
             print(f"[PPTX] Draw.io diagram inline render failed: {e}")
+            png_path = None
+
+    if png_path:
+        try:
+            print(f"[PPTX] Adding PNG to professional slide: {png_path}")
+            from PIL import Image
+            with Image.open(png_path) as img:
+                img_w, img_h = img.size
+            img_ratio = img_w / img_h
+            max_w_in, max_h_in = 12.33, 6.5
+            if img_ratio > (max_w_in / max_h_in):
+                w_in = max_w_in
+                h_in = max_w_in / img_ratio
+                l_in = 0.5
+                t_in = 0.5 + (max_h_in - h_in) / 2.0
+            else:
+                h_in = max_h_in
+                w_in = max_h_in * img_ratio
+                t_in = 0.5
+                l_in = 0.5 + (max_w_in - w_in) / 2.0
+            slide.shapes.add_picture(png_path, Inches(l_in), Inches(t_in), Inches(w_in), Inches(h_in))
+        except Exception as e:
+            print(f"[PPTX] Failed to embed architecture PNG: {e}")
         _set_speaker_notes(slide, data)
         return
     

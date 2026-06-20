@@ -1054,6 +1054,11 @@ def layout_graph(
         if not dot_exe:
             exe_name = f"{layout_engine}.exe"
             common_paths = [
+                # macOS Homebrew (Apple Silicon and Intel)
+                f"/opt/homebrew/bin/{layout_engine}",
+                f"/usr/local/bin/{layout_engine}",
+                f"/opt/local/bin/{layout_engine}",
+                # Windows
                 r"C:\Program Files\Graphviz\bin",
                 r"C:\Program Files (x86)\Graphviz\bin",
                 r"C:\tools\graphviz\bin",
@@ -1061,11 +1066,15 @@ def layout_graph(
                 r"C:\scoop\apps\graphviz\current\bin",
             ]
             for path in common_paths:
-                full_path = os.path.join(path, exe_name)
-                if os.path.exists(full_path):
-                    dot_exe = full_path
+                # macOS paths are full binary paths; Windows paths need exe_name appended
+                if path.startswith("/"):
+                    candidate = path
+                else:
+                    candidate = os.path.join(path, exe_name)
+                if os.path.exists(candidate):
+                    dot_exe = candidate
                     break
-                    
+
         if not dot_exe:
             dot_exe = layout_engine
             

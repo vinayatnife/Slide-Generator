@@ -935,7 +935,9 @@ def get_edge_theme(edge_metadata: Dict[str, Any], style_name: Optional[str] = No
     stroke_color = edge_dict.get("strokeColor", "#4a5568")
     stroke_width = float(edge_dict.get("strokeWidth", "2"))
     
-    is_critical = edge_metadata.get("importance", 1.0) > 1.5 or edge_metadata.get("critical", False)
+    _imp = edge_metadata.get("importance", 1.0)
+    _imp_float = float(_imp) if str(_imp).replace(".", "", 1).isdigit() else (1.8 if str(_imp).lower() == "critical" else 1.0)
+    is_critical = _imp_float > 1.5 or edge_metadata.get("critical", False)
     is_feedback = edge_metadata.get("back_edge", False) or edge_metadata.get("feedback", False)
     is_monitoring = edge_metadata.get("type") in ("monitoring", "logging", "telemetry", "analytics") or edge_metadata.get("category") == "monitoring"
     is_cross_cluster = edge_metadata.get("cross_cluster", False)

@@ -811,7 +811,7 @@ def extract_components(
         "a set of semantic architecture components (nodes) that represent this system's architecture.\n"
         "Do NOT generate generic dummy components (like 'App Replica Node 1..10', 'ELK Log Collector', 'Grafana Dashboard', etc.) "
         "unless they are explicitly requested or implied by the user content.\n"
-        "Ensure component names are concrete technologies and brands instead of generic names (e.g., 'React Frontend' instead of 'Client', 'NodeJS API' instead of 'Service', 'MongoDB' instead of 'Database', 'Redis Cache' instead of 'Cache').\n"
+        "Ensure component names are SHORT (1-4 words max) concrete technology names, NOT full sentences or descriptions (e.g., 'React Frontend' not 'React serves the user interface', 'NodeJS API' not 'Stateless services run in containers', 'PostgreSQL DB' not 'Dedicated databases per service store data locally').\n"
         f"Domain Guidance: {domain_guideline}\n\n"
         "Classify each component into one of these allowed kinds: client, gateway, service, cache, database, queue, storage, vector_db, llm, monitoring, logging, analytics, external, security.\n"
         "Assign a tier to each component: frontend, backend, data, infra.\n\n"
@@ -858,6 +858,10 @@ def extract_components(
             for c in components:
                 if isinstance(c, dict) and "name" in c:
                     name = str(c["name"]).strip()
+                    # Truncate to 4 words max — the LLM sometimes returns full sentences
+                    words = name.split()
+                    if len(words) > 4:
+                        name = " ".join(words[:4])
                     kind_raw = str(c.get("kind", "service")).lower().strip()
                     
                     kind = kind_raw

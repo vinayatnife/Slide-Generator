@@ -868,13 +868,21 @@ def generate_drawio_diagram(
     # 2. Render XML to files (single attempt - no V3 retry loop)
     print(f"[VISUAL] Rendering XML...")
     svg_path, png_path = _render_xml_to_files(drawio_xml)
-    
-    if not svg_path or not png_path:
-        raise RuntimeError(f"[VISUAL] Failed to render diagram - DrawIO CLI returned no output files")
-    
+
+    if not svg_path or not png_path or not os.path.exists(svg_path) or not os.path.exists(png_path):
+        if disable_fallback:
+            raise RuntimeError(f"[VISUAL] Failed to render diagram - DrawIO CLI returned no output files")
+        # draw.io CLI not available — fall back to matplotlib renderer
+        print(f"[VISUAL] DrawIO CLI unavailable, falling back to matplotlib renderer...")
+        matplotlib_png = _render_arch_matplotlib(drawio_xml, topic=topic, slide_title=slide_title, topology=topology)
+        if matplotlib_png and os.path.exists(matplotlib_png):
+            print(f"[VISUAL] Matplotlib fallback succeeded: {matplotlib_png}")
+            return matplotlib_png, matplotlib_png
+        raise RuntimeError(f"[VISUAL] Both DrawIO CLI and matplotlib fallback failed to render diagram")
+
     if not os.path.exists(svg_path):
         raise RuntimeError(f"[VISUAL] SVG file not created at {svg_path}")
-    
+
     if not os.path.exists(png_path):
         raise RuntimeError(f"[VISUAL] PNG file not created at {png_path}")
     
@@ -1298,8 +1306,9 @@ def _render_arch_matplotlib(xml: str, topic: str = "", slide_title: str = "", to
         if not is_container:
             present_categories.add(category)
             
-        palette = style_engine_v4.get_palette(category, active_style)
-        
+        node_palette = style_engine_v4.get_palette(category, active_style)
+        palette = node_palette
+
         if is_container:
             fill = '#0a0a12' if is_dark else '#FBFCFC'
             stroke_c = '#bd00ff' if is_dark else '#4a5568'
@@ -1315,8 +1324,6 @@ def _render_arch_matplotlib(xml: str, topic: str = "", slide_title: str = "", to
                 alpha = 0.18 if is_dark else 0.24
             zorder = 0  # Containers at bottom
         else:
-            # Use style_engine_v4.get_palette() for consistent colors
-            node_palette = style_engine_v4.get_palette(category, active_style)
             fill = node_palette.get('fill', '#dae8fc')
             stroke_c = node_palette.get('stroke', '#6c8ebf')
             ls = '-'
